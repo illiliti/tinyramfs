@@ -4,5 +4,19 @@
 # https://shellcheck.net/wiki/SC2154
 # shellcheck disable=2154
 
-copy_file "$keymap_path" "$keymap_path" 0644
+[ "$keymap_path" ] || panic 'keymap_path is not set'
+[ -f "$keymap_path" ] || panic "keymap not found: $keymap_path"
+
+case "$keymap_path" in
+*.bmap) _bmap=$keymap_path ;;
+*)
+    _bmap=${tmpdir}/.ignore/keymap.bmap
+    mkdir -p "${_bmap%/*}"
+
+    loadkeys -b "$keymap_path" >"$_bmap" ||
+        panic "failed to convert keymap: $keymap_path"
+    ;;
+esac
+
+copy_file "$_bmap" /etc/keymap.bmap 0644
 copy_exec loadkmap
